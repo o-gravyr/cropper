@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gravyr Cropper</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Gravyr Cropper</h1>
+        <p class="subtitle">Recadrage 1:1 centré</p>
+      </header>
+
+      <section id="dropzone" class="dropzone">
+        <div class="dropzone-inner">
+          <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true">
+            <path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z" />
+          </svg>
+          <p class="dz-title">Glissez vos images ou un dossier</p>
+          <p class="dz-hint">JPG, JPEG, PNG</p>
+        </div>
+      </section>
+
+      <button id="pick" class="btn">Choisir un dossier</button>
+
+      <section id="progress-wrap" class="progress-wrap" hidden>
+        <progress id="progress" max="1" value="0"></progress>
+        <p id="progress-label" class="progress-label">0 / 0</p>
+        <p id="progress-file" class="progress-file"></p>
+      </section>
+
+      <section id="summary" class="summary" hidden></section>
+
+      <footer>
+        <button id="refresh" class="link" type="button" title="Vérifier les mises à jour">
+          Vérifier les mises à jour
+        </button>
+        <span id="version" class="version"></span>
+      </footer>
+    </main>
+
+    <div id="toast" class="toast" hidden></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

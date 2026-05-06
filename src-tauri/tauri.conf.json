@@ -1,0 +1,60 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Gravyr Cropper",
+  "version": "0.1.0",
+  "identifier": "fr.gravyr.cropper",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:1420",
+    "beforeDevCommand": "npm run vite:dev",
+    "beforeBuildCommand": "npm run vite:build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Gravyr Cropper",
+        "width": 520,
+        "height": 600,
+        "minWidth": 460,
+        "minHeight": 540,
+        "resizable": true,
+        "center": true,
+        "dragDropEnabled": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "createUpdaterArtifacts": true,
+    "targets": "all",
+    "category": "GraphicsAndDesign",
+    "shortDescription": "Recadrage 1:1 centré pour images JPG et PNG",
+    "longDescription": "Glissez une image, plusieurs images ou un dossier. Gravyr Cropper recadre chaque image au ratio 1:1 (centré) et enregistre les versions recadrées dans un sous-dossier 1x1 au même emplacement. Les formats JPG, JPEG et PNG sont préservés.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    },
+    "windows": {
+      "wix": {},
+      "nsis": {}
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFDNkRERkMzNUZEOTY3QUEKUldTcVo5bGZ3OTl0SFBlaFk0Ty91Q2JOVXk4WGFYZ3VBaTBzWlAvMmJON3ZMMER5Zk1qV2ZTOVoK",
+      "endpoints": [
+        "https://github.com/o-gravyr/cropper/releases/latest/download/latest.json"
+      ]
+    }
+  }
+}
