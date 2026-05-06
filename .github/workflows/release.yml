@@ -35,6 +35,14 @@ jobs:
         with:
           targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
+      - name: Install NASM (macOS)
+        if: matrix.platform == 'macos-latest'
+        run: brew install nasm
+
+      - name: Install NASM (Windows)
+        if: matrix.platform == 'windows-latest'
+        uses: ilammy/setup-nasm@v1
+
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:

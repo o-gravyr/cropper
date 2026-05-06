@@ -1,6 +1,6 @@
 [package]
 name = "gravyr-cropper"
-version = "0.2.0"
+version = "0.3.0"
 description = "1:1 centered crop for JPG and PNG images"
 edition = "2021"
 rust-version = "1.77"
@@ -21,6 +21,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 rayon = "1"
+turbojpeg = { version = "1", default-features = false, features = ["cmake", "require-simd"] }
 
 [profile.release]
 panic = "abort"
