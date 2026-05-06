@@ -1,9 +1,12 @@
 use std::fs;
 use std::io::BufWriter;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use image::codecs::jpeg::JpegEncoder;
 use image::{ImageEncoder, ImageFormat};
+use rayon::prelude::*;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -45,7 +48,7 @@ pub struct ProcessResult {
     skipped_no_image: bool,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 pub struct ProcessError {
     file: String,
     error: String,
@@ -59,7 +62,7 @@ fn gather_images(inputs: &[PathBuf]) -> Vec<PathBuf> {
                 out.push(p.clone());
             }
         } else if p.is_dir() {
-            // top-level uniquement, on saute le sous-dossier 1x1 et tout autre sous-dossier
+            // top-level only — skip the 1x1 subfolder and any other subdirectory
             let Ok(entries) = fs::read_dir(p) else { continue };
             for entry in entries.flatten() {
                 let path = entry.path();
@@ -73,9 +76,9 @@ fn gather_images(inputs: &[PathBuf]) -> Vec<PathBuf> {
 }
 
 fn crop_one(path: &Path) -> Result<(), String> {
-    let kind = Kind::from_path(path).ok_or_else(|| "format non supporté".to_string())?;
+    let kind = Kind::from_path(path).ok_or_else(|| "unsupported format".to_string())?;
 
-    let img = image::open(path).map_err(|e| format!("décodage: {e}"))?;
+    let img = image::open(path).map_err(|e| format!("decode: {e}"))?;
     let (w, h) = (img.width(), img.height());
     let s = w.min(h);
     let x = (w - s) / 2;
@@ -84,29 +87,29 @@ fn crop_one(path: &Path) -> Result<(), String> {
 
     let parent = path
         .parent()
-        .ok_or_else(|| "chemin sans dossier parent".to_string())?;
+        .ok_or_else(|| "path has no parent directory".to_string())?;
     let out_dir = parent.join(OUTPUT_DIR_NAME);
-    fs::create_dir_all(&out_dir).map_err(|e| format!("création dossier: {e}"))?;
+    fs::create_dir_all(&out_dir).map_err(|e| format!("create directory: {e}"))?;
 
     let file_name = path
         .file_name()
-        .ok_or_else(|| "nom de fichier invalide".to_string())?;
+        .ok_or_else(|| "invalid file name".to_string())?;
     let out_path = out_dir.join(file_name);
 
     match kind {
         Kind::Jpeg => {
             let rgb = cropped.to_rgb8();
-            let file = fs::File::create(&out_path).map_err(|e| format!("création fichier: {e}"))?;
+            let file = fs::File::create(&out_path).map_err(|e| format!("create file: {e}"))?;
             let mut writer = BufWriter::new(file);
             let encoder = JpegEncoder::new_with_quality(&mut writer, JPEG_QUALITY);
             encoder
                 .write_image(rgb.as_raw(), rgb.width(), rgb.height(), image::ExtendedColorType::Rgb8)
-                .map_err(|e| format!("encodage JPEG: {e}"))?;
+                .map_err(|e| format!("JPEG encode: {e}"))?;
         }
         Kind::Png => {
             cropped
                 .save_with_format(&out_path, ImageFormat::Png)
-                .map_err(|e| format!("encodage PNG: {e}"))?;
+                .map_err(|e| format!("PNG encode: {e}"))?;
         }
     }
 
@@ -130,11 +133,11 @@ async fn process_paths(app: AppHandle, paths: Vec<String>) -> Result<ProcessResu
             };
         }
 
-        let mut ok_count = 0usize;
-        let mut errors: Vec<ProcessError> = Vec::new();
+        let counter = AtomicUsize::new(0);
+        let ok_counter = AtomicUsize::new(0);
+        let errors: Mutex<Vec<ProcessError>> = Mutex::new(Vec::new());
 
-        for (i, path) in images.iter().enumerate() {
-            let current = i + 1;
+        images.par_iter().for_each(|path| {
             let file_label = path
                 .file_name()
                 .and_then(|s| s.to_str())
@@ -143,18 +146,20 @@ async fn process_paths(app: AppHandle, paths: Vec<String>) -> Result<ProcessResu
 
             let result = crop_one(path);
             let (ok, err_msg) = match &result {
-                Ok(()) => (true, None),
-                Err(e) => (false, Some(e.clone())),
+                Ok(()) => {
+                    ok_counter.fetch_add(1, Ordering::Relaxed);
+                    (true, None)
+                }
+                Err(e) => {
+                    errors.lock().unwrap().push(ProcessError {
+                        file: file_label.clone(),
+                        error: e.clone(),
+                    });
+                    (false, Some(e.clone()))
+                }
             };
 
-            if ok {
-                ok_count += 1;
-            } else if let Some(e) = &err_msg {
-                errors.push(ProcessError {
-                    file: file_label.clone(),
-                    error: e.clone(),
-                });
-            }
+            let current = counter.fetch_add(1, Ordering::Relaxed) + 1;
 
             let _ = app.emit(
                 PROGRESS_EVENT,
@@ -166,17 +171,17 @@ async fn process_paths(app: AppHandle, paths: Vec<String>) -> Result<ProcessResu
                     error: err_msg,
                 },
             );
-        }
+        });
 
         ProcessResult {
             total,
-            ok: ok_count,
-            errors,
+            ok: ok_counter.load(Ordering::Relaxed),
+            errors: errors.into_inner().unwrap(),
             skipped_no_image: false,
         }
     })
     .await
-    .map_err(|e| format!("tâche interrompue: {e}"))
+    .map_err(|e| format!("task interrupted: {e}"))
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -197,5 +202,5 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![process_paths])
         .run(tauri::generate_context!())
-        .expect("erreur lors du lancement de Tauri");
+        .expect("error while running Tauri");
 }

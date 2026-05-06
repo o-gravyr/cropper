@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Gravyr Cropper",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "fr.gravyr.cropper",
   "build": {
     "frontendDist": "../dist",
@@ -32,8 +32,8 @@
     "createUpdaterArtifacts": true,
     "targets": "all",
     "category": "GraphicsAndDesign",
-    "shortDescription": "Recadrage 1:1 centré pour images JPG et PNG",
-    "longDescription": "Glissez une image, plusieurs images ou un dossier. Gravyr Cropper recadre chaque image au ratio 1:1 (centré) et enregistre les versions recadrées dans un sous-dossier 1x1 au même emplacement. Les formats JPG, JPEG et PNG sont préservés.",
+    "shortDescription": "1:1 centered crop for JPG and PNG images",
+    "longDescription": "Drop one image, multiple images, or a folder. Gravyr Cropper crops each image to a 1:1 ratio (centered) and saves the cropped versions to a 1x1 subfolder at the same location. JPG, JPEG and PNG formats are preserved.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

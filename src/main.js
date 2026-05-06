@@ -51,7 +51,7 @@ async function startProcessing(paths) {
   resetUI();
   setBusy(true);
   progressWrap.hidden = false;
-  progressFile.textContent = "Préparation…";
+  progressFile.textContent = "Preparing…";
 
   try {
     const result = await invoke("process_paths", { paths });
@@ -59,27 +59,27 @@ async function startProcessing(paths) {
 
     if (skipped_no_image) {
       summary.hidden = false;
-      summary.textContent = "Aucune image JPG, JPEG ou PNG trouvée.";
+      summary.textContent = "No JPG, JPEG or PNG image found.";
     } else {
       summary.hidden = false;
-      let line = `Terminé : ${ok} / ${total} image${total > 1 ? "s" : ""} recadrée${ok > 1 ? "s" : ""}.`;
+      let line = `Done: ${ok} / ${total} image${total > 1 ? "s" : ""} cropped.`;
       if (errors && errors.length) {
         summary.classList.add("error");
-        line += ` ${errors.length} erreur${errors.length > 1 ? "s" : ""}.`;
+        line += ` ${errors.length} error${errors.length > 1 ? "s" : ""}.`;
       }
       summary.textContent = line;
     }
   } catch (e) {
     summary.hidden = false;
     summary.classList.add("error");
-    summary.textContent = `Erreur : ${e}`;
+    summary.textContent = `Error: ${e}`;
   } finally {
     progressFile.textContent = "";
     setBusy(false);
   }
 }
 
-// --- Drag & drop natif Tauri ---
+// --- Native Tauri drag & drop ---
 getCurrentWindow().onDragDropEvent((event) => {
   const { type } = event.payload;
   if (type === "enter" || type === "over") {
@@ -92,17 +92,17 @@ getCurrentWindow().onDragDropEvent((event) => {
   }
 });
 
-// Empêcher le navigateur d'ouvrir l'image si elle est lâchée hors zone
+// Prevent the browser from opening the image if dropped outside the zone
 window.addEventListener("dragover", (e) => e.preventDefault());
 window.addEventListener("drop", (e) => e.preventDefault());
 
-// --- Bouton dossier ---
+// --- Folder button ---
 pickBtn.addEventListener("click", async () => {
   const dir = await open({ directory: true, multiple: false });
   if (dir) startProcessing([dir]);
 });
 
-// --- Progress events depuis Rust ---
+// --- Progress events from Rust ---
 listen("cropper://progress", ({ payload }) => {
   progressEl.max = payload.total;
   progressEl.value = payload.current;
@@ -110,20 +110,20 @@ listen("cropper://progress", ({ payload }) => {
   progressFile.textContent = payload.file;
 });
 
-// --- Mises à jour ---
+// --- Updates ---
 async function checkUpdate(silent) {
   try {
     const update = await check();
     if (update) {
       const yes = await ask(
-        `Une nouvelle version (${update.version}) est disponible.\n\nL'installer maintenant ? L'application redémarrera.`,
-        { title: "Mise à jour disponible", okLabel: "Installer", cancelLabel: "Plus tard" }
+        `A new version (${update.version}) is available.\n\nInstall it now? The app will restart.`,
+        { title: "Update available", okLabel: "Install", cancelLabel: "Later" }
       );
       if (yes) {
         resetUI();
         setBusy(true);
         progressWrap.hidden = false;
-        progressLabel.textContent = "Téléchargement…";
+        progressLabel.textContent = "Downloading…";
         let downloaded = 0;
         let contentLength = 1;
         await update.downloadAndInstall((event) => {
@@ -136,18 +136,18 @@ async function checkUpdate(silent) {
             progressEl.value = downloaded;
             progressLabel.textContent = `${Math.round((downloaded / contentLength) * 100)}%`;
           } else if (event.event === "Finished") {
-            progressLabel.textContent = "Installation…";
+            progressLabel.textContent = "Installing…";
           }
         });
         await relaunch();
       }
     } else if (!silent) {
-      showToast("Application à jour");
+      showToast("App is up to date");
     }
   } catch (e) {
     if (!silent) {
-      await message(`Impossible de vérifier les mises à jour : ${e}`, {
-        title: "Erreur",
+      await message(`Could not check for updates: ${e}`, {
+        title: "Error",
         kind: "error",
       });
     } else {

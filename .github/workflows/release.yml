@@ -53,14 +53,14 @@ jobs:
           tagName: v__VERSION__
           releaseName: 'Gravyr Cropper v__VERSION__'
           releaseBody: |
-            Téléchargez l'installeur ci-dessous (assets).
+            Download the installer below (assets).
 
-            **macOS** (Universal — Intel & Apple Silicon) : `.dmg`
-            **Windows** : `.exe` (NSIS) ou `.msi`
+            **macOS** (Universal — Intel & Apple Silicon): `.dmg`
+            **Windows**: `.exe` (NSIS) or `.msi`
 
-            Distribution non signée :
-            - macOS : clic-droit sur l'app puis « Ouvrir » au premier lancement.
-            - Windows : SmartScreen → « Informations complémentaires » → « Exécuter quand même ».
+            Unsigned distribution:
+            - macOS: right-click the app then "Open" on first launch.
+            - Windows: SmartScreen → "More info" → "Run anyway".
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
